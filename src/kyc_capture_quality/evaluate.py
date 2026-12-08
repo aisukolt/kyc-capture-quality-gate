@@ -11,7 +11,7 @@ from torch.utils.data import DataLoader
 
 from .contracts import ISSUE_NAMES
 from .data import SmartDocQualityDataset
-from .metrics import classification_metrics
+from .metrics import classification_metrics, quality_regression_metrics
 from .model import QualityModel
 
 
@@ -42,8 +42,9 @@ def main() -> int:
     probabilities: list[torch.Tensor] = []
     targets: list[torch.Tensor] = []
     scores: list[torch.Tensor] = []
+    score_targets: list[torch.Tensor] = []
     latency_ms: list[float] = []
-    for images, batch_targets, _ in loader:
+    for images, batch_targets, batch_score_targets in loader:
         images = images.to(device)
         started = perf_counter()
         defect_logits, quality_logits = model(images)
@@ -54,8 +55,10 @@ def main() -> int:
         probabilities.append(torch.sigmoid(defect_logits).cpu())
         targets.append(batch_targets)
         scores.append(torch.sigmoid(quality_logits).cpu())
+        score_targets.append(batch_score_targets)
 
     metrics = classification_metrics(torch.cat(probabilities), torch.cat(targets), torch.cat(scores))
+    quality_metrics = quality_regression_metrics(torch.cat(scores), torch.cat(score_targets))
     per_issue = {}
     for index, name in enumerate(ISSUE_NAMES):
         per_issue[name] = {
@@ -68,6 +71,8 @@ def main() -> int:
         "macro_f1": metrics["macro_f1"],
         "recapture_recall": metrics["recapture_recall"],
         "false_reject_rate": metrics["false_reject_rate"],
+        "ocr_quality_mae": quality_metrics["mae"],
+        "ocr_quality_pearson": quality_metrics["pearson"],
         "per_issue": per_issue,
         "latency_ms_per_image": {
             "p50": float(np.percentile(latency_ms, 50)),

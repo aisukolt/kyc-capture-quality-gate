@@ -14,7 +14,7 @@ Input is one RGB document image resized to 224 x 224. Output contains defect pro
 
 ## Evaluation
 
-Publish per-label precision, recall, F1, macro F1, recapture recall, false-reject rate, CPU latency, size, and quantization delta. Keep the test split group-disjoint from training.
+Publish per-label precision, recall, F1, macro F1, recapture recall, false-reject rate, OCR-quality MAE and Pearson correlation, CPU latency, size, and quantization delta. Keep the test split group-disjoint from training.
 
 ## Limitations
 

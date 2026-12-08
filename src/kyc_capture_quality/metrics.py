@@ -3,6 +3,25 @@ from __future__ import annotations
 import torch
 
 
+def quality_regression_metrics(
+    predicted_scores: torch.Tensor, target_scores: torch.Tensor
+) -> dict[str, float]:
+    predicted = predicted_scores.flatten().float()
+    targets = target_scores.flatten().float()
+    mae = torch.mean(torch.abs(predicted - targets))
+    predicted_centered = predicted - predicted.mean()
+    targets_centered = targets - targets.mean()
+    denominator = torch.linalg.vector_norm(predicted_centered) * torch.linalg.vector_norm(
+        targets_centered
+    )
+    pearson = (
+        torch.sum(predicted_centered * targets_centered) / denominator
+        if denominator > 1e-8
+        else torch.tensor(0.0)
+    )
+    return {"mae": float(mae), "pearson": float(pearson)}
+
+
 def classification_metrics(
     probabilities: torch.Tensor,
     targets: torch.Tensor,

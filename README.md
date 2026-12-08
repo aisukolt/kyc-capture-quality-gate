@@ -71,7 +71,7 @@ $env:TORCH_HOME = "E:\Datasets\.torch"
   --checkpoint artifacts\model.pt
 ```
 
-Reported metrics include per-issue precision, recall, F1, macro F1, recapture recall, false-reject rate, model size, and CPU p50/p95 latency.
+Reported metrics include per-issue precision, recall, F1, macro F1, recapture recall, false-reject rate, OCR-quality MAE and Pearson correlation, model size, and CPU p50/p95 latency.
 
 ## Export and quantize
 
