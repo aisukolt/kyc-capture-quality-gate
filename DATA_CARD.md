@@ -8,7 +8,7 @@ Required reference: N. Nayef, M. M. Luqman, S. Prum, S. Eskenazi, J. Chazalon, a
 
 ## Use in this project
 
-Document images provide realistic smartphone-capture content. Blur, poor-lighting, and perspective labels come from the capture parameters encoded in SmartDoc-QA filenames. The quality target is the supplied Finereader character accuracy. Deterministic synthetic corruption adds glare and cut-off variants because the capture protocol does not contain those conditions.
+Document images provide realistic smartphone-capture content. Blur, poor-lighting, and perspective labels come from the capture parameters encoded in SmartDoc-QA filenames. The quality target is the supplied Finereader character accuracy, normalized to `[0, 1]`; negative ISRI accuracy values are clipped to zero. Deterministic synthetic corruption adds glare and cut-off variants because the capture protocol does not contain those conditions.
 
 ## Splitting
 

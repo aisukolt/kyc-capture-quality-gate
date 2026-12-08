@@ -11,7 +11,9 @@ from kyc_capture_quality.contracts import ISSUE_NAMES
 DOCUMENT_PATTERN = re.compile(r"_D(?P<document>\d+)_")
 LIGHT_PATTERN = re.compile(r"_L(?P<light>\d+)_")
 ANGLE_PATTERN = re.compile(r"_a(?P<a>-?\d+)_b(?P<b>-?\d+)(?:_|$)")
-ACCURACY_PATTERN = re.compile(r"^\s*(?P<accuracy>\d+(?:\.\d+)?)%\s+Accuracy\s*$", re.MULTILINE)
+ACCURACY_PATTERN = re.compile(
+    r"^\s*(?P<accuracy>-?\d+(?:\.\d+)?)%\s+Accuracy\s*$", re.MULTILINE
+)
 BLUR_PATTERN = re.compile(r"_(?:Mb|Ob)[^_]*$")
 
 
@@ -47,7 +49,8 @@ def quality_score(path: Path) -> float:
     match = ACCURACY_PATTERN.search(accuracy_path.read_text(encoding="utf-8", errors="replace"))
     if not match:
         raise ValueError(f"Cannot parse OCR accuracy from: {accuracy_path}")
-    return float(match.group("accuracy")) / 100.0
+    accuracy = float(match.group("accuracy")) / 100.0
+    return min(max(accuracy, 0.0), 1.0)
 
 
 def split_for(group_id: str) -> str:

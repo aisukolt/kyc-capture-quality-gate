@@ -31,3 +31,15 @@ def test_quality_score_reads_first_finereader_character_accuracy(tmp_path: Path)
     )
 
     assert quality_score(image) == pytest.approx(0.8725)
+
+
+def test_quality_score_clamps_negative_isri_accuracy(tmp_path: Path) -> None:
+    image_dir = tmp_path / "Captured_Images" / "Nokia_phone" / "Images"
+    accuracy_dir = image_dir.parent / "OCR_Accuracy_Finereader"
+    image_dir.mkdir(parents=True)
+    accuracy_dir.mkdir()
+    image = image_dir / "S_Img_WP_D1_L2_r35_a0_b0.jpg"
+    report = accuracy_dir / "S_Img_WP_D1_L2_r35_a0_b0.cacc.txt"
+    report.write_text("   -6.62%  Accuracy\n", encoding="utf-8")
+
+    assert quality_score(image) == 0.0
