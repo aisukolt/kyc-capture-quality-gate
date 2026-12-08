@@ -51,5 +51,7 @@ def classification_metrics(
         "macro_f1": float(f1.mean()),
         "recapture_recall": float(recapture_recall),
         "false_reject_rate": float(false_reject_rate),
+        "recapture_samples": int(bad_capture.sum()),
+        "clean_samples": int((~bad_capture).sum()),
     }
 

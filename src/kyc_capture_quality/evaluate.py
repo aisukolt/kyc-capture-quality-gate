@@ -71,6 +71,8 @@ def main() -> int:
         "macro_f1": metrics["macro_f1"],
         "recapture_recall": metrics["recapture_recall"],
         "false_reject_rate": metrics["false_reject_rate"],
+        "recapture_samples": metrics["recapture_samples"],
+        "clean_samples": metrics["clean_samples"],
         "ocr_quality_mae": quality_metrics["mae"],
         "ocr_quality_pearson": quality_metrics["pearson"],
         "per_issue": per_issue,

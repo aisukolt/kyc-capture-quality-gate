@@ -12,7 +12,7 @@ This project is **not** an identity-verification, liveness, face-matching, fraud
 
 - Computer vision: multi-task document quality classification and scoring.
 - PyTorch: MobileNetV3-Small training and reproducible evaluation.
-- Quantization: calibrated ONNX INT8 export.
+- Quantization: calibrated ONNX INT8 export with an explicit promotion gate.
 - Deployment: CLI, FastAPI endpoint, and Docker image.
 - Engineering: unit tests, upload validation, CI, data card, and model card.
 - Business communication: recapture reasons, false-reject rate, recapture recall, latency, and explicit product limitations.
@@ -73,6 +73,15 @@ $env:TORCH_HOME = "E:\Datasets\.torch"
 
 Reported metrics include per-issue precision, recall, F1, macro F1, recapture recall, false-reject rate, OCR-quality MAE and Pearson correlation, model size, and CPU p50/p95 latency.
 
+## Results
+
+The five-epoch FP32 model reached **0.9687 macro F1**, **0.9972 recapture recall**, and
+**0.8790 OCR-quality Pearson correlation** on the group-disjoint test set. Its false-reject
+rate is **0.6667** on only 36 clean samples, so this prototype is not production-ready.
+
+See the [full benchmark report](reports/BENCHMARK.md) for per-issue metrics, methodology,
+latency, and the INT8 accept/reject decision.
+
 ## Export and quantize
 
 ```powershell
@@ -84,7 +93,15 @@ Reported metrics include per-issue precision, recall, F1, macro F1, recapture re
   --model artifacts\model-fp32.onnx `
   --manifest "E:\Datasets\SmartDoc-QA\manifest.csv" `
   --output artifacts\model-int8.onnx
+
+.\.venv\Scripts\python -m kyc_capture_quality.benchmark_onnx `
+  --fp32 artifacts\model-fp32.onnx `
+  --int8 artifacts\model-int8.onnx `
+  --manifest "E:\Datasets\SmartDoc-QA\manifest.csv"
 ```
+
+The measured INT8 candidate is smaller but slower and has excessive prediction drift, so the
+demo deliberately deploys FP32. This is a failed optimization experiment, not a promoted model.
 
 ## Run
 

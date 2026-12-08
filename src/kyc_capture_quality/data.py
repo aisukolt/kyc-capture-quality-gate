@@ -16,6 +16,7 @@ from .corruptions import apply_corruption
 
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
+INPUT_SIZE = (224, 224)
 
 
 @dataclass(frozen=True)
@@ -49,7 +50,7 @@ def load_manifest(path: Path, split: str) -> list[ImageRecord]:
 def build_transform() -> transforms.Compose:
     return transforms.Compose(
         [
-            transforms.Resize((224, 224)),
+            transforms.Resize(INPUT_SIZE),
             transforms.ToTensor(),
             transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
         ]
@@ -76,7 +77,8 @@ class SmartDocQualityDataset(Dataset[tuple[torch.Tensor, torch.Tensor, torch.Ten
         severity = 0.0 if issue is None else rng.uniform(0.45, 0.95)
 
         with Image.open(record.path) as source:
-            image = apply_corruption(source, issue, severity, rng)
+            resized = source.convert("RGB").resize(INPUT_SIZE, Image.Resampling.BICUBIC)
+            image = apply_corruption(resized, issue, severity, rng)
         labels = torch.tensor(record.labels, dtype=torch.float32)
         if issue is not None:
             labels[ISSUE_NAMES.index(issue)] = 1.0

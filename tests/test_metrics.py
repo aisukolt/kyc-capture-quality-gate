@@ -12,6 +12,8 @@ def test_perfect_predictions_have_perfect_metrics() -> None:
     assert metrics["macro_f1"] == 1.0
     assert metrics["recapture_recall"] == 1.0
     assert metrics["false_reject_rate"] == 0.0
+    assert metrics["recapture_samples"] == 5
+    assert metrics["clean_samples"] == 1
 
 
 def test_quality_regression_metrics_for_perfect_scores() -> None:
