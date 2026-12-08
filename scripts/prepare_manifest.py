@@ -6,15 +6,48 @@ import hashlib
 import re
 from pathlib import Path
 
-IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"}
+from kyc_capture_quality.contracts import ISSUE_NAMES
+
+DOCUMENT_PATTERN = re.compile(r"_D(?P<document>\d+)_")
+LIGHT_PATTERN = re.compile(r"_L(?P<light>\d+)_")
+ANGLE_PATTERN = re.compile(r"_a(?P<a>-?\d+)_b(?P<b>-?\d+)(?:_|$)")
+ACCURACY_PATTERN = re.compile(r"^\s*(?P<accuracy>\d+(?:\.\d+)?)%\s+Accuracy\s*$", re.MULTILINE)
+BLUR_PATTERN = re.compile(r"_(?:Mb|Ob)[^_]*$")
 
 
 def infer_group_id(path: Path, root: Path) -> str:
-    relative = path.relative_to(root)
-    if relative.parent != Path("."):
-        return relative.parent.as_posix()
-    prefix = re.split(r"[_-]", relative.stem, maxsplit=1)[0]
-    return prefix or relative.stem
+    del root
+    match = DOCUMENT_PATTERN.search(path.stem)
+    if not match:
+        raise ValueError(f"Cannot infer SmartDoc document ID from: {path.name}")
+    return f"D{int(match.group('document'))}"
+
+
+def capture_labels(path: Path) -> dict[str, int]:
+    light_match = LIGHT_PATTERN.search(path.stem)
+    angle_match = ANGLE_PATTERN.search(path.stem)
+    if not light_match or not angle_match:
+        raise ValueError(f"Cannot parse SmartDoc capture parameters from: {path.name}")
+    light = int(light_match.group("light"))
+    angle_a = int(angle_match.group("a"))
+    angle_b = int(angle_match.group("b"))
+    return {
+        "blur": int(bool(BLUR_PATTERN.search(path.stem))),
+        "low_light": int(light in {3, 4, 5}),
+        "glare": 0,
+        "perspective": int(angle_a != 0 or angle_b != 0),
+        "cutoff_or_too_small": 0,
+    }
+
+
+def quality_score(path: Path) -> float:
+    accuracy_path = path.parent.parent / "OCR_Accuracy_Finereader" / f"{path.stem}.cacc.txt"
+    if not accuracy_path.is_file():
+        raise FileNotFoundError(f"Finereader accuracy report not found: {accuracy_path}")
+    match = ACCURACY_PATTERN.search(accuracy_path.read_text(encoding="utf-8", errors="replace"))
+    if not match:
+        raise ValueError(f"Cannot parse OCR accuracy from: {accuracy_path}")
+    return float(match.group("accuracy")) / 100.0
 
 
 def split_for(group_id: str) -> str:
@@ -41,8 +74,8 @@ def main() -> int:
 
     images = sorted(
         path.resolve()
-        for path in data_dir.rglob("*")
-        if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS
+        for path in data_dir.rglob("*.jpg")
+        if path.parent.name == "Images" and "Captured_Images" in path.parts
     )
     if not images:
         raise RuntimeError(f"No supported images found under {data_dir}")
@@ -53,7 +86,16 @@ def main() -> int:
         group_id = infer_group_id(image, data_dir)
         split = split_for(group_id)
         groups_by_split[split].add(group_id)
-        rows.append({"path": str(image), "group_id": group_id, "split": split})
+        labels = capture_labels(image)
+        rows.append(
+            {
+                "path": str(image),
+                "group_id": group_id,
+                "split": split,
+                **labels,
+                "quality_score": quality_score(image),
+            }
+        )
 
     if groups_by_split["train"] & groups_by_split["validation"]:
         raise AssertionError("Group leakage between train and validation")
@@ -64,7 +106,10 @@ def main() -> int:
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("w", newline="", encoding="utf-8") as output:
-        writer = csv.DictWriter(output, fieldnames=["path", "group_id", "split"])
+        writer = csv.DictWriter(
+            output,
+            fieldnames=["path", "group_id", "split", *ISSUE_NAMES, "quality_score"],
+        )
         writer.writeheader()
         writer.writerows(rows)
 

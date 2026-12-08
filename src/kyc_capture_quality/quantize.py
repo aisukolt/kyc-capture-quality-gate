@@ -11,12 +11,12 @@ from onnxruntime.quantization import (
     quantize_static,
 )
 
-from .data import SyntheticQualityDataset
+from .data import SmartDocQualityDataset
 
 
 class SmartDocCalibrationReader(CalibrationDataReader):
     def __init__(self, manifest: Path, max_samples: int) -> None:
-        dataset = SyntheticQualityDataset(manifest, "validation")
+        dataset = SmartDocQualityDataset(manifest, "validation")
         count = min(max_samples, len(dataset))
         self.samples = iter(
             {"images": np.expand_dims(dataset[index][0].numpy(), axis=0)}

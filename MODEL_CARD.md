@@ -18,5 +18,5 @@ Publish per-label precision, recall, F1, macro F1, recapture recall, false-rejec
 
 ## Limitations
 
-No production validation exists. Synthetic corruption can differ from real capture defects. Dataset domain does not establish e-KTP readiness. Thresholds require calibration against product costs and real, consented data.
+No production validation exists. Synthetic glare and cut-off corruption can differ from real capture defects. Finereader character accuracy is only a proxy for downstream usability. Dataset domain does not establish e-KTP readiness. Thresholds require calibration against product costs and real, consented data.
 

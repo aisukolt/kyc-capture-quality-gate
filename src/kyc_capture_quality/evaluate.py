@@ -10,7 +10,7 @@ import torch
 from torch.utils.data import DataLoader
 
 from .contracts import ISSUE_NAMES
-from .data import SyntheticQualityDataset
+from .data import SmartDocQualityDataset
 from .metrics import classification_metrics
 from .model import QualityModel
 
@@ -30,7 +30,7 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     device = torch.device(args.device)
-    dataset = SyntheticQualityDataset(args.manifest, "test")
+    dataset = SmartDocQualityDataset(args.manifest, "test")
     loader = DataLoader(
         dataset, batch_size=args.batch_size, num_workers=args.workers, shuffle=False
     )

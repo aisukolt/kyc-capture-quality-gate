@@ -8,7 +8,7 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader
 
-from .data import SyntheticQualityDataset
+from .data import SmartDocQualityDataset
 from .metrics import classification_metrics
 from .model import QualityModel, quality_loss
 
@@ -57,8 +57,8 @@ def main() -> int:
     args = parse_args()
     set_seed(args.seed)
     device = torch.device(args.device)
-    train_data = SyntheticQualityDataset(args.manifest, "train")
-    validation_data = SyntheticQualityDataset(args.manifest, "validation")
+    train_data = SmartDocQualityDataset(args.manifest, "train")
+    validation_data = SmartDocQualityDataset(args.manifest, "validation")
     train_loader = DataLoader(
         train_data,
         batch_size=args.batch_size,

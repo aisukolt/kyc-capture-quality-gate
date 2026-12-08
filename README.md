@@ -19,7 +19,7 @@ This project is **not** an identity-verification, liveness, face-matching, fraud
 
 ## Data
 
-Training uses [SmartDoc-QA](https://zenodo.org/records/5293201), an open smartphone-captured document dataset licensed under CC BY 4.0. Synthetic, severity-controlled corruptions supply reproducible defect labels. The original OCR metadata remains available for later business-metric evaluation.
+Training uses [SmartDoc-QA](https://zenodo.org/records/5293201), a publicly downloadable smartphone-captured document dataset provided for research use. Its [dataset license](https://navidomass.univ-lr.fr/smartdoc-qa/SmartDoc-QA/SmartDoc-QA_Dataset_License.pdf) prohibits redistribution and requires citation of the SmartDoc-QA paper, so this repository contains no dataset files. Real capture parameters label blur, poor lighting, and perspective; Finereader character accuracy supplies the quality target. Deterministic synthetic corruption adds glare and cut-off examples that SmartDoc-QA does not contain.
 
 No real KTP scans or private identity data belong in this repository.
 
@@ -111,7 +111,8 @@ curl.exe -F "file=@path\to\document.jpg" http://localhost:8000/v1/analyze
 
 ## Current limitations
 
-- Synthetic labels simplify real capture failures and may not transfer perfectly.
+- Glare and cut-off labels are synthetic and may not transfer perfectly.
+- The OCR-quality target comes from Finereader reports bundled with the dataset; it is not a human quality rating.
 - SmartDoc-QA is generic document data, not Indonesian e-KTP data.
 - The first release handles still images. Video best-frame selection is intentionally deferred until image metrics are credible.
 

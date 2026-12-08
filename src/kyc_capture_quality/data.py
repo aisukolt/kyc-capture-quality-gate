@@ -23,13 +23,21 @@ class ImageRecord:
     path: Path
     group_id: str
     split: str
+    labels: tuple[float, ...]
+    quality_score: float
 
 
 def load_manifest(path: Path, split: str) -> list[ImageRecord]:
     with path.open(newline="", encoding="utf-8") as source:
         rows = list(csv.DictReader(source))
     records = [
-        ImageRecord(Path(row["path"]), row["group_id"], row["split"])
+        ImageRecord(
+            Path(row["path"]),
+            row["group_id"],
+            row["split"],
+            tuple(float(row[name]) for name in ISSUE_NAMES),
+            float(row["quality_score"]),
+        )
         for row in rows
         if row["split"] == split
     ]
@@ -48,11 +56,12 @@ def build_transform() -> transforms.Compose:
     )
 
 
-class SyntheticQualityDataset(Dataset[tuple[torch.Tensor, torch.Tensor, torch.Tensor]]):
+class SmartDocQualityDataset(Dataset[tuple[torch.Tensor, torch.Tensor, torch.Tensor]]):
     def __init__(self, manifest: Path, split: str) -> None:
         self.records = load_manifest(manifest, split)
         self.transform = build_transform()
-        self.variant_count = len(ISSUE_NAMES) + 1
+        self.synthetic_issues = ("glare", "cutoff_or_too_small")
+        self.variant_count = len(self.synthetic_issues) + 1
 
     def __len__(self) -> int:
         return len(self.records) * self.variant_count
@@ -60,7 +69,7 @@ class SyntheticQualityDataset(Dataset[tuple[torch.Tensor, torch.Tensor, torch.Te
     def __getitem__(self, index: int) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         record = self.records[index // self.variant_count]
         variant = index % self.variant_count
-        issue = None if variant == 0 else ISSUE_NAMES[variant - 1]
+        issue = None if variant == 0 else self.synthetic_issues[variant - 1]
         seed_material = f"{record.path}:{variant}".encode()
         seed = int(hashlib.sha256(seed_material).hexdigest()[:8], 16)
         rng = random.Random(seed)
@@ -68,9 +77,12 @@ class SyntheticQualityDataset(Dataset[tuple[torch.Tensor, torch.Tensor, torch.Te
 
         with Image.open(record.path) as source:
             image = apply_corruption(source, issue, severity, rng)
-        labels = torch.zeros(len(ISSUE_NAMES), dtype=torch.float32)
+        labels = torch.tensor(record.labels, dtype=torch.float32)
         if issue is not None:
             labels[ISSUE_NAMES.index(issue)] = 1.0
-        quality = torch.tensor([1.0 - severity], dtype=torch.float32)
+        quality_score = record.quality_score if issue is None else min(
+            record.quality_score, 1.0 - severity
+        )
+        quality = torch.tensor([quality_score], dtype=torch.float32)
         return self.transform(image), labels, quality
 
