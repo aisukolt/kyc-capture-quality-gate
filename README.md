@@ -1,5 +1,7 @@
 # KYC Capture Quality Gate
 
+**English** | [Bahasa Indonesia](README_ID.md)
+
 Portfolio project for a KYC Data Scientist internship. It rejects low-quality document captures before OCR or identity verification and explains why a recapture is needed.
 
 ## Scope
